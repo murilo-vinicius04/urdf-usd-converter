@@ -31,10 +31,22 @@ class Converter:
         layer_structure: bool = True
         scene: bool = True
         comment: str = ""
+        fix_base: bool = True
+        self_collision: bool = True
         ros_packages: list[dict[str, str]] = field(default_factory=list)
 
-    def __init__(self, layer_structure: bool = True, scene: bool = True, comment: str = "", ros_packages: list[dict[str, str]] = []):
-        self.params = self.Params(layer_structure=layer_structure, scene=scene, comment=comment, ros_packages=ros_packages)
+    def __init__(self, layer_structure: bool = True, scene: bool = True, comment: str = "", ros_packages: list[dict[str, str]] = [], fix_base: bool = True, self_collision: bool = True):
+        """
+        Args:
+            self_collision: If False, author ``newton:selfCollisionEnabled = 0`` on the
+                articulation root. Upstream emits nothing, and Newton then defaults to ON, which
+                makes adjacent links (a leg and the trunk it hangs from) interpenetrate and
+                generate enormous phantom contact forces.
+            fix_base: If True (upstream default) the root link is welded to the world with a
+                "root_joint" PhysicsFixedJoint unless the root is a ghost link. Set False for a
+                floating-base robot (legged/mobile), where the weld makes the base immovable.
+        """
+        self.params = self.Params(layer_structure=layer_structure, scene=scene, comment=comment, ros_packages=ros_packages, fix_base=fix_base, self_collision=self_collision)
 
     def convert(self, input_file: str, output_dir: str) -> Sdf.AssetPath:
         """
@@ -88,6 +100,8 @@ class Converter:
             name_cache=usdex.core.NameCache(),
             scene=self.params.scene,
             comment=self.params.comment,
+            fix_base=self.params.fix_base,
+            self_collision=self.params.self_collision,
             link_hierarchy=LinkHierarchy(parser.get_root_element()),
             mesh_cache=MeshCache(),
             ros_packages=ros_packages,

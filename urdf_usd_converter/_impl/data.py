@@ -35,6 +35,8 @@ class ConversionData:
     name_cache: usdex.core.NameCache
     scene: bool
     comment: str
+    fix_base: bool
+    self_collision: bool
     link_hierarchy: LinkHierarchy
     mesh_cache: MeshCache
     ros_packages: list[dict[str, str]]

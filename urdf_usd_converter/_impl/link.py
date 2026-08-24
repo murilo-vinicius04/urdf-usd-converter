@@ -83,6 +83,11 @@ def convert_link(parent: Usd.Prim, having_articulation_root: bool, link: Element
             # Assign ArticulationRoot to the first link.
             UsdPhysics.ArticulationRootAPI.Apply(prim_over)
             prim_over.ApplyAPI("NewtonArticulationRootAPI")
+            if not data.self_collision:
+                # Newton defaults self-collision ON when the attribute is absent. Adjacent links
+                # overlap by construction, so leaving it unset makes them fight each other.
+                attr = prim_over.CreateAttribute("newton:selfCollisionEnabled", Sdf.ValueTypeNames.Bool)
+                attr.Set(False)
             having_articulation_root = True
 
         # Assigning MassAPI to a Rigid Body.
@@ -346,7 +351,7 @@ def physics_joints(parent: Usd.Prim, link: ElementLink, data: ConversionData):
     # one (or the world), so consumers that read body0 directly do not need to walk ancestors.
 
     # If the first link does not have a ghost link, create a fixed joint connecting the first link to the world.
-    if not has_root_ghost_link:
+    if not has_root_ghost_link and data.fix_base:
         joint_name = "root_joint"
         joint_safe_name = data.name_cache.getPrimName(parent, joint_name)
         body0 = default_prim
